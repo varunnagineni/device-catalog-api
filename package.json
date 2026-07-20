@@ -1,0 +1,34 @@
+{
+  "name": "device-catalog-api",
+  "version": "1.0.0",
+  "description": "A lightweight Express REST API that imports device-catalog-core as a dependency and exposes its capabilities over HTTP.",
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "dev": "tsx watch server.ts",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "device-catalog-core": "file:../device-catalog-core",
+    "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "@jest/globals": "^30.4.1",
+    "@types/express": "^5.0.6",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^26.1.1",
+    "@types/supertest": "^7.2.1",
+    "jest": "^30.4.2",
+    "supertest": "^7.2.2",
+    "ts-jest": "^29.4.11",
+    "ts-node": "^10.9.2",
+    "tsx": "^4.23.1",
+    "typescript": "^5.8.3"
+  }
+}
