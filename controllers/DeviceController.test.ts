@@ -46,16 +46,107 @@ describe('DeviceController', () => {
 
     afterEach(() => { jest.restoreAllMocks(); });
 
-    // GET /api/devices - get all devices
+    // GET /api/devices - get all devices (paginated)
 
     describe('getAll', () => {
-        it('responds 200 with device list and count', async () => {
+        it('responds 200 with paginated shape using defaults (page=1, limit=20)', async () => {
             jest.spyOn(service, 'getAllDevices').mockResolvedValue([MOCK_DEVICE]);
             const { res, json } = mockRes();
 
             await controller.getAll(mockReq(), res, noopNext);
 
-            expect(json).toHaveBeenCalledWith({ data: [MOCK_DEVICE], count: 1 });
+            expect(json).toHaveBeenCalledWith({
+                data:       [MOCK_DEVICE],
+                count:      1,
+                total:      1,
+                page:       1,
+                limit:      20,
+                totalPages: 1,
+            });
+        });
+
+        it('returns the correct slice for an explicit page and limit', async () => {
+            const devices = Array.from({ length: 5 }, (_, i) => ({ ...MOCK_DEVICE, id: i + 1 }));
+            jest.spyOn(service, 'getAllDevices').mockResolvedValue(devices);
+            const { res, json } = mockRes();
+
+            await controller.getAll(
+                mockReq({ query: { page: '2', limit: '2' } as unknown as Request['query'] }),
+                res,
+                noopNext
+            );
+
+            expect(json).toHaveBeenCalledWith({
+                data:       [devices[2], devices[3]],
+                count:      2,
+                total:      5,
+                page:       2,
+                limit:      2,
+                totalPages: 3,
+            });
+        });
+
+        it('returns an empty data array when page exceeds totalPages', async () => {
+            jest.spyOn(service, 'getAllDevices').mockResolvedValue([MOCK_DEVICE]);
+            const { res, json } = mockRes();
+
+            await controller.getAll(
+                mockReq({ query: { page: '99', limit: '20' } as unknown as Request['query'] }),
+                res,
+                noopNext
+            );
+
+            expect(json).toHaveBeenCalledWith(
+                expect.objectContaining({ data: [], count: 0, total: 1 })
+            );
+        });
+
+        it('responds 400 when page is not a positive integer', async () => {
+            const { res, status } = mockRes();
+
+            await controller.getAll(
+                mockReq({ query: { page: '0' } as unknown as Request['query'] }),
+                res,
+                noopNext
+            );
+
+            expect(status).toHaveBeenCalledWith(400);
+        });
+
+        it('responds 400 when page is a float', async () => {
+            const { res, status } = mockRes();
+
+            await controller.getAll(
+                mockReq({ query: { page: '1.5' } as unknown as Request['query'] }),
+                res,
+                noopNext
+            );
+
+            expect(status).toHaveBeenCalledWith(400);
+        });
+
+        it('responds 400 when limit exceeds 100', async () => {
+            const { res, status } = mockRes();
+
+            await controller.getAll(
+                mockReq({ query: { limit: '101' } as unknown as Request['query'] }),
+                res,
+                noopNext
+            );
+
+            expect(status).toHaveBeenCalledWith(400);
+        });
+
+        it('responds 400 when limit is zero', async () => {
+            const { res, status } = mockRes();
+
+            await controller.getAll(
+                mockReq({ query: { limit: '0' } as unknown as Request['query'] }),
+                res,
+                noopNext
+            );
+
+            expect(status).toHaveBeenCalledWith(400);
         });
 
         it('forwards errors to next()', async () => {

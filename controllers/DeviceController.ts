@@ -22,16 +22,44 @@ export class DeviceController {
     }
 
     /**
-     * GET /api/devices
-     * Returns all devices. Auto-scrapes if the database is empty.
+     * GET /api/devices?page=1&limit=20
+     * Returns a paginated list of all devices. Auto-scrapes if the database is empty.
+     * - page  (optional, default 1)  — 1-based page index
+     * - limit (optional, default 20) — items per page, max 100
      *
      * Response 200:
-     *   { data: IDevice[], count: number }
+     *   { data: IDevice[], count: number, total: number, page: number, limit: number, totalPages: number }
+     * Response 400:
+     *   { error: string } — invalid page or limit value
      */
     async getAll(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const devices = await this.service.getAllDevices();
-            res.json({ data: devices, count: devices.length });
+            const rawPage  = req.query.page  !== undefined ? Number(req.query.page)  : 1;
+            const rawLimit = req.query.limit !== undefined ? Number(req.query.limit) : 20;
+
+            if (!Number.isInteger(rawPage) || rawPage < 1) {
+                res.status(400).json({ error: 'page must be a positive integer' });
+                return;
+            }
+            if (!Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > 100) {
+                res.status(400).json({ error: 'limit must be an integer between 1 and 100' });
+                return;
+            }
+
+            const allDevices = await this.service.getAllDevices();
+            const total      = allDevices.length;
+            const totalPages = Math.ceil(total / rawLimit);
+            const start      = (rawPage - 1) * rawLimit;
+            const data       = allDevices.slice(start, start + rawLimit);
+
+            res.json({
+                data,
+                count:      data.length,
+                total,
+                page:       rawPage,
+                limit:      rawLimit,
+                totalPages,
+            });
         } catch (err) {
             next(err);
         }

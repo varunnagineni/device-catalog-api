@@ -7,7 +7,7 @@ import { validateTypeParam } from '../middleware/RequestValidator';
  * methods. Registered under `/api` in app.ts, so the routes below are
  * reachable at:
  *
- *   GET  /api/devices
+ *   GET  /api/devices?page=1&limit=20
  *   GET  /api/devices/search?type=ICD&name=Azure&modelNumber=W3DR01
  *   GET  /api/devices/:id
  *   POST /api/scrape
